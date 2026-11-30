@@ -54,6 +54,14 @@ Después de grabar, la pantalla muestra:
 - Usa **manga corta** o deja las manos descubiertas. Con manga larga MediaPipe pierde las manos; por eso la persona Per61 sacó 7 de 10.
 - Empieza la seña apenas termine la cuenta regresiva y termínala antes de que se acabe el tiempo.
 
+## Si dice "No pude abrir la cámara"
+
+1. **¿Tu computador tiene cámara?** Algunos portátiles no traen. En ese caso graba la seña con el celular y usa `--video`.
+2. **¿Funciona en la app Cámara de Windows?** Ábrela con `start microsoft.windows.camera:`. Si ahí no se ve imagen, el problema no es la demo.
+3. **Permiso de Windows para Python.** Si instalaste Python desde la Microsoft Store, Windows le da permisos propios. Abre `start ms-settings:privacy-webcam` y activa **Python** en la lista de apps.
+4. **Cierra la app Cámara** (y Zoom, Teams, etc.) antes de correr la demo: dos programas no pueden usar la cámara a la vez.
+5. **Cámaras virtuales** (por ejemplo, usar el celular como cámara con ASUS GlideX): Windows las ve, pero a veces OpenCV las abre y no recibe imágenes. Usa `--video` con un video del celular.
+
 ## Limitaciones (esperables)
 
 El modelo aprendió con **fotos de celular de 70 personas**. Con tu cámara, tu luz y tu ropa **puede fallar más** que con el dataset (96 %). Esto no se pudo medir de forma automática: requiere probar con personas reales y es parte de lo que el proyecto busca estudiar.

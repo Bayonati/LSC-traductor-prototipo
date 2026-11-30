@@ -144,9 +144,18 @@ def modo_video(info, ruta, espejo, ventana=True):
 
 
 def modo_camara(info, camara, segundos, espejo):
-    cap = cv2.VideoCapture(camara, cv2.CAP_DSHOW) if sys.platform == "win32" else cv2.VideoCapture(camara)
-    if not cap.isOpened():
-        sys.exit(f"No pude abrir la cámara {camara}. Prueba con --camara 1, o usa --video archivo.mp4")
+    cap = None
+    # En Windows se prueban los dos sistemas de cámara (DirectShow y Media Foundation)
+    for api in ((cv2.CAP_DSHOW, cv2.CAP_MSMF) if sys.platform == "win32" else (cv2.CAP_ANY,)):
+        cap = cv2.VideoCapture(camara, api)
+        if cap.isOpened() and cap.read()[0]:
+            break
+        cap.release()
+    else:
+        sys.exit(f"No pude abrir la cámara {camara}.\n"
+                 "  - Revisa que la cámara funcione en la app 'Cámara' de Windows y ciérrala antes de correr esto.\n"
+                 "  - Si tienes varias cámaras, prueba --camara 1.\n"
+                 "  - Sin cámara: graba la seña con el celular y usa --video archivo.mp4")
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 

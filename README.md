@@ -6,6 +6,13 @@ Proyecto Dirigido – Pontificia Universidad Javeriana Cali.
 
 Este repositorio reconoce **10 palabras en LSC** (YO, DÍAS, HOLA, AÑOS, LICOR, BUENAS, GUSTAR, NOCHES, NOMBRE, TARDES) a partir de imágenes del dataset [LSC70](https://doi.org/10.17632/9ssyn8tff5.2). Es una **prueba de concepto exploratoria**, no un producto terminado.
 
+## Video explicativo
+
+**Video (pitch):** _próximamente — aquí va el enlace al video_
+
+<!-- Para poner el video: reemplaza la línea de arriba por
+**Video (pitch):** [Ver en YouTube](https://youtu.be/TU_ENLACE) -->
+
 ## Resultado principal
 
 | | Acierto |
@@ -17,6 +24,20 @@ Este repositorio reconoce **10 palabras en LSC** (YO, DÍAS, HOLA, AÑOS, LICOR,
 ![Matriz de confusión](resultados/matriz_confusion.png)
 
 Los pocos errores se concentran en **TARDES**: DÍAS, HOLA y NOCHES se confundieron con ella. "Buenos días", "buenas tardes" y "buenas noches" son señas parecidas. Detalle completo en [`resultados/resultados.md`](resultados/resultados.md).
+
+## Comparación con trabajos en Colombia
+
+Los autores de LSC70 ([Muñoz-Galindez y Vargas-Cañas, 2023](https://doi.org/10.19053/20278306.v13.n2.2023.16840)) evaluaron sus modelos con **las mismas 10 palabras y el mismo tipo de evaluación**: 10 personas de prueba distintas a las de entrenamiento. Sus modelos miran directamente los píxeles de la imagen y se entrenaron con GPU.
+
+| Trabajo | Método | Acierto con personas no vistas |
+|---|---|---|
+| Muñoz-Galindez y Vargas-Cañas (2023) | VGG16 sobre imágenes sueltas | 66.5 % |
+| Muñoz-Galindez y Vargas-Cañas (2023) | VGG16 + LSTM sobre la secuencia de 6 cuadros | 76.0 % |
+| **Este proyecto** | **MediaPipe + bosque aleatorio** (CPU, entrena en segundos) | **96.0 %** |
+
+**Con el mismo dataset se llegó a una precisión mayor, con un modelo mucho más liviano.** La explicación más probable: MediaPipe ya convierte la imagen en posiciones de manos y brazos, así que el fondo, la ropa y la luz dejan de importar. Una red que mira píxeles tiene que aprender eso sola, con solo 50 a 60 personas.
+
+*La comparación es orientativa:* ese trabajo no publica cuáles fueron sus 10 personas de prueba, así que probablemente no son las mismas que aquí (Per61–Per70). Otros trabajos colombianos, como [Rivera-Vásquez y González-Serrano, 2025](https://doi.org/10.19053/01211129.v34.n71.2025.18059) (MediaPipe + LSTM, 82 % en 28 palabras), usan otras señas y otra forma de evaluar, así que sus cifras no se comparan directamente.
 
 ## Organización del repositorio
 
@@ -30,7 +51,7 @@ flujo/                  El ciclo de trabajo, en orden (ver "Uso")
   analisis_extra.py       Paso 4: revisa fuga de datos y qué información importa
   ver_bosque.py           Paso 5: muestra por dentro cómo decide el bosque aleatorio
 pruebas/                Pruebas automáticas (assert), separadas del flujo
-demo_webcam/            Demo en vivo con la cámara web (experimental)
+demo_webcam/            Demo con video del celular o cámara web en vivo (experimental)
 exploracion_asl_kaggle/ Estudio exploratorio a bajo nivel con lengua de señas americana
 resultados/             Tablas y gráficas que generan los pasos 2, 4 y 5
 docs/                   Marco teórico con estado del arte y plan de trabajo (PDF)
@@ -123,14 +144,39 @@ Todos los comandos se corren **desde la carpeta principal** del proyecto.
 
 En `pruebas/` hay un archivo por cada parte del código. Cada `assert` revisa un caso y tiene un comentario que dice qué revisa: entrada vacía, una sola seña, duplicados, valores negativos, puntos no detectados (NaN), carpeta sin imágenes. `test_demo_webcam.py` simula la cámara con un video armado con las fotos de Per65, y la demo acierta 10 de 10.
 
-## Demo con cámara web
+## Demo
 
-En [`demo_webcam/`](demo_webcam/README.md):
-1. Presionas ESPACIO y haces la seña.
-2. El programa graba 2.5 s y escoge 6 cuadros.
-3. Muestra la palabra reconocida y los puntos que vio MediaPipe.
+**1. Con el dataset** (la del video): reconoce las 10 señas de una persona que el modelo nunca vio.
 
-Es **experimental**: el modelo aprendió con fotos de celular y su acierto con cámara web y personas reales no se ha medido.
+```powershell
+.\.venv\Scripts\python.exe flujo\predecir.py --persona Per65
+```
+
+```
+Persona Per65 (NO vista en el entrenamiento) – modelo: Bosque aleatorio (300 árboles)
+
+  Seña real  Reconocida   Confianza  Resultado
+  AÑOS       AÑOS               65 %  BIEN
+  BUENAS     BUENAS             80 %  BIEN
+  DÍAS       DÍAS               41 %  BIEN
+  GUSTAR     GUSTAR             91 %  BIEN
+  HOLA       HOLA               93 %  BIEN
+  LICOR      LICOR              56 %  BIEN
+  NOCHES     NOCHES             88 %  BIEN
+  NOMBRE     NOMBRE             96 %  BIEN
+  TARDES     TARDES             99 %  BIEN
+  YO         YO                 98 %  BIEN
+
+  Acertó 10 de 10 señas (100 %)
+```
+
+**2. Con tu propia seña** ([`demo_webcam/`](demo_webcam/README.md)):
+- **Con un video grabado con el celular:** `demo_webcam\demo_webcam.py --video mi_sena.mp4`.
+- **En vivo con la cámara web:** `demo_webcam\demo_webcam.py`. Presionas ESPACIO, haces la seña, el programa graba 2.5 s, escoge 6 cuadros y muestra la palabra reconocida y los puntos que vio MediaPipe.
+
+<img src="demo_webcam/captura_demo.png" width="420" alt="Pantalla de la demo: palabra reconocida, confianza y los 6 cuadros con los puntos de MediaPipe">
+
+La demo con video se probó armando un video con las fotos de Per65 (10 de 10). La cámara en vivo es **experimental**: el modelo aprendió con fotos de celular y su acierto con cámara web y personas reales aún no se ha medido.
 
 ## Exploración a bajo nivel con ASL
 
@@ -153,7 +199,7 @@ Sirvió para entender el problema a bajo nivel y para ver por qué conviene usar
 ## Limitaciones
 
 1. **Solo 10 palabras aisladas.** No reconoce oraciones ni la gramática propia de la LSC.
-2. **Sin expresiones faciales.** LSC70 publica las caras pixeladas (la cara se detecta en solo 9 % de los cuadros), y en LSC las cejas y la boca marcan preguntas y negaciones.
+2. **Sin expresiones faciales.** LSC70 publica las caras pixeladas (la cara se detecta en solo 6 % de los cuadros), y en LSC las cejas y la boca marcan preguntas y negaciones.
 3. **Depende de que MediaPipe vea las manos.** La persona con peor resultado (Per61, 7 de 10) tenía las manos detectadas en solo 47–65 % de los cuadros, contra 86–90 % en promedio (manga larga cubriendo la mano, tapabocas). En una imagen con brazos cruzados, MediaPipe no encontró ninguna mano.
 4. **Pocos cuadros por seña.** Cada seña tiene solo 6 imágenes, poca información del movimiento.
 5. **Un solo tipo de grabación.** LSC70 se grabó con celular, de frente a la cámara; no se probó con cámara web, otros ángulos ni otro tipo de video.
