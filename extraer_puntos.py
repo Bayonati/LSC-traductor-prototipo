@@ -9,6 +9,8 @@ Uso:
     python extraer_puntos.py carpeta_con_imagenes/   (secuencia de cuadros, como LSC70)
 """
 
+import contextlib
+import os
 import sys
 from pathlib import Path
 
@@ -67,13 +69,30 @@ def _a_imagen_mp(cuadro_bgr):
     return mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
 
 
+@contextlib.contextmanager
+def silenciar_mediapipe():
+    """MediaPipe escribe muchos avisos internos (W0000..., INFO...) directo en la salida de
+    errores desde C++. Mientras corre, esa salida se manda a 'nul'; después se restaura,
+    así los errores de Python se siguen viendo."""
+    sys.stderr.flush()
+    copia = os.dup(2)
+    nulo = os.open(os.devnull, os.O_WRONLY)
+    os.dup2(nulo, 2)
+    try:
+        yield
+    finally:
+        os.dup2(copia, 2)
+        os.close(nulo)
+        os.close(copia)
+
+
 def extraer_cuadros(cuadros_bgr, fps=30):
     """Recibe una lista de cuadros (imágenes BGR) y devuelve (T, TOTAL_PUNTOS, 3).
     Usa el modo VIDEO, que aprovecha el cuadro anterior para seguir mejor los puntos."""
     if len(cuadros_bgr) == 0:
         return np.empty((0, TOTAL_PUNTOS, 3), dtype=np.float32)
     salida = []
-    with crear_detector(vision.RunningMode.VIDEO) as det:
+    with silenciar_mediapipe(), crear_detector(vision.RunningMode.VIDEO) as det:
         for i, cuadro in enumerate(cuadros_bgr):
             marca_ms = int(i * 1000 / fps)  # el modo VIDEO exige tiempos crecientes
             res = det.detect_for_video(_a_imagen_mp(cuadro), marca_ms)

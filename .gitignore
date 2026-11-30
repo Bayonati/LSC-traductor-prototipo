@@ -18,3 +18,7 @@ reporte_estado_del_arte.html
 
 # Versiones con código de estudiante (solo para el correo)
 docs/privado/
+
+# Modelo entrenado (se regenera con entrenar.py) y guion personal del video
+modelos/*.joblib
+GUION_VIDEO.md
