@@ -1,8 +1,8 @@
 """Convierte los puntos de MediaPipe en un vector de números por seña.
 
 Idea:
-  1. Se usan solo la parte de arriba del cuerpo (nariz, hombros, codos, muñecas) y las
-     dos manos. La cara no se usa porque LSC70 trae las caras pixeladas.
+  1. Se usan solo la parte de arriba del cuerpo (nariz, hombros, codos, muñecas) y las dos manos. La cara no se usa porque LSC70 trae las caras pixeladas.
+  
   2. Normalización global: todo se centra en el punto medio de los hombros y se divide
      por el ancho de hombros -> no importa dónde está la persona ni qué tan cerca.
   3. Forma de la mano: cada mano además se describe respecto a su propia muñeca y su
@@ -77,6 +77,25 @@ def caracteristicas_sena(sena):
     ]
     v = np.concatenate(partes, axis=1)
     return np.nan_to_num(v, nan=0.0).reshape(-1).astype(np.float32)
+
+
+NOMBRES_CUERPO = ["nariz", "hombro_izq", "hombro_der", "codo_izq", "codo_der", "muñeca_izq", "muñeca_der"]
+# Los 21 puntos de la mano en MediaPipe: 0 = muñeca, luego 4 por dedo (base -> punta)
+NOMBRES_MANO = ["muñeca"] + [f"{dedo}_{k}" for dedo in ("pulgar", "índice", "medio", "anular", "meñique")
+                             for k in ("base", "medio1", "medio2", "punta")]
+
+
+def nombres_caracteristicas(T=6):
+    """Nombre legible de cada uno de los T * POR_CUADRO números, en el mismo orden que
+    caracteristicas_sena. Ej.: 'c3 mano_der índice_punta y'  (c3 = cuadro 3).
+    'pos' = posición respecto a los hombros; 'forma' = respecto a la muñeca de esa mano."""
+    por_cuadro = [f"{n} {e}" for n in NOMBRES_CUERPO for e in "xy"]
+    for tipo in ("pos", "forma"):
+        for mano in ("mano_izq", "mano_der"):
+            por_cuadro += [f"{mano} {tipo} {n} {e}" for n in NOMBRES_MANO for e in "xy"]
+    por_cuadro += ["¿se ve mano_izq?", "¿se ve mano_der?"]
+    assert len(por_cuadro) == POR_CUADRO
+    return [f"c{t + 1} {n}" for t in range(T) for n in por_cuadro]
 
 
 def caracteristicas(X):

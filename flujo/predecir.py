@@ -1,8 +1,9 @@
 """Reconoce palabras de LSC con el modelo entrenado.
 
 Uso:
-    python predecir.py --persona Per65                      # las 10 palabras de una persona
-    python predecir.py datos/LSC70/LSC70W/Per65/HOLA        # una seña (carpeta de imágenes)
+    python flujo/predecir.py --persona Per65                 # las 10 palabras de una persona
+    python flujo/predecir.py datos/LSC70/LSC70W/Per65/HOLA   # una seña (carpeta de imágenes)
+    python flujo/predecir.py mi_sena.mp4                     # un video (se toman 6 cuadros)
 
 Idea: extrae los puntos con MediaPipe, calcula las características y le pide al modelo
 la probabilidad de cada palabra. Complejidad: O(T) llamadas a MediaPipe por seña (T=6).
@@ -19,30 +20,49 @@ from pathlib import Path
 import joblib
 import numpy as np
 
-from caracteristicas import caracteristicas
+from caracteristicas import POR_CUADRO, caracteristicas
 from extraer_puntos import extraer_cuadros, leer_entrada
 
-AQUI = Path(__file__).parent
-MODELO = AQUI / "modelos" / "modelo_lsc70w.joblib"
-BASE = AQUI / "datos" / "LSC70" / "LSC70W"
+RAIZ = Path(__file__).resolve().parent.parent  # carpeta principal del proyecto
+MODELO = RAIZ / "modelos" / "modelo_lsc70w.joblib"
+BASE = RAIZ / "datos" / "LSC70" / "LSC70W"
 NOMBRE = {"DIAS": "DÍAS", "ANNOS": "AÑOS"}
 
 
 def cargar_modelo():
     if not MODELO.exists():
-        sys.exit("No encuentro el modelo. Primero ejecuta: python entrenar.py")
+        sys.exit("No encuentro el modelo. Primero ejecuta: python flujo/entrenar.py")
     return joblib.load(MODELO)
 
 
+def elegir_cuadros(cuadros, n):
+    """Escoge n cuadros repartidos de forma pareja de principio a fin.
+    El modelo se entrenó con n = 6 cuadros por seña; un video o la cámara dan muchos más.
+    Si hay menos de n, se repiten algunos. Lista vacía -> lista vacía."""
+    if len(cuadros) == 0:
+        return []
+    indices = np.linspace(0, len(cuadros) - 1, n).round().astype(int)
+    return [cuadros[i] for i in indices]
+
+
+def reconocer(modelo, cuadros):
+    """cuadros BGR de una seña -> (top 3 [(palabra, prob)], puntos (n, 553, 3), cuadros usados)."""
+    if len(cuadros) == 0:
+        raise ValueError("No hay cuadros para reconocer")
+    usados = elegir_cuadros(cuadros, modelo.n_features_in_ // POR_CUADRO)
+    puntos = extraer_cuadros(usados, fps=30)  # igual que en el entrenamiento
+    p = modelo.predict_proba(caracteristicas(puntos))[0]
+    orden = np.argsort(p)[::-1][:3]
+    return [(modelo.classes_[i], float(p[i])) for i in orden], puntos, usados
+
+
 def top3(modelo, ruta):
-    """Devuelve [(palabra, probabilidad), ...] con las 3 palabras más probables."""
-    cuadros, fps = leer_entrada(ruta)
+    """Devuelve [(palabra, probabilidad), ...] con las 3 palabras más probables.
+    ruta: carpeta de imágenes (como LSC70), una imagen o un video."""
+    cuadros, _ = leer_entrada(ruta)
     if not cuadros:
         raise ValueError(f"No encontré imágenes en {ruta}")
-    x = caracteristicas(extraer_cuadros(cuadros, fps))
-    p = modelo.predict_proba(x)[0]
-    orden = np.argsort(p)[::-1][:3]
-    return [(modelo.classes_[i], float(p[i])) for i in orden]
+    return reconocer(modelo, cuadros)[0]
 
 
 def mostrar(palabra):

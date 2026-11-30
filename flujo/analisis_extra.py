@@ -6,7 +6,7 @@
 2. ¿Qué información importa? Se repite la validación por persona quitando partes:
    solo el primer cuadro (sin movimiento), solo manos, solo cuerpo.
 
-Uso: python analisis_extra.py   (escribe resultados/analisis_extra.md)
+Uso: python flujo/analisis_extra.py   (escribe resultados/analisis_extra.md)
 """
 
 from pathlib import Path
@@ -18,8 +18,8 @@ from sklearn.neighbors import NearestNeighbors
 
 from caracteristicas import POR_CUADRO, caracteristicas
 
-AQUI = Path(__file__).parent
-d = np.load(AQUI / "datos" / "lsc70w_puntos.npz")
+RAIZ = Path(__file__).resolve().parent.parent  # carpeta principal del proyecto
+d = np.load(RAIZ / "datos" / "lsc70w_puntos.npz")
 X, y, g = caracteristicas(d["X"]), d["y"], d["persona"]
 lineas = ["# Análisis extra\n"]
 
@@ -60,5 +60,5 @@ for nombre, Xv in variantes.items():
     lineas.append(f"| {nombre} | {100*acc.mean():.1f} % ± {100*acc.std():.1f} |")
     print(lineas[-1])
 
-(AQUI / "resultados" / "analisis_extra.md").write_text("\n".join(lineas) + "\n", encoding="utf-8")
+(RAIZ / "resultados" / "analisis_extra.md").write_text("\n".join(lineas) + "\n", encoding="utf-8")
 print("Guardado: resultados/analisis_extra.md")

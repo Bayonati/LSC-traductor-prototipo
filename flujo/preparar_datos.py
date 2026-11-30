@@ -12,8 +12,8 @@ Complejidad: tiempo O(N * T) llamadas a MediaPipe (N señas, T=6 cuadros);
 espacio O(N * T * P) con P=553 puntos.
 
 Uso:
-    python preparar_datos.py              # todas las personas
-    python preparar_datos.py Per01 Per02  # solo algunas (para probar)
+    python flujo/preparar_datos.py              # todas las personas
+    python flujo/preparar_datos.py Per01 Per02  # solo algunas (para probar)
 """
 
 import sys
@@ -24,10 +24,10 @@ import numpy as np
 
 from extraer_puntos import extraer_cuadros, leer_entrada
 
-AQUI = Path(__file__).parent
-BASE = AQUI / "datos" / "LSC70" / "LSC70W"
-CACHE = AQUI / "datos" / "cache"
-SALIDA = AQUI / "datos" / "lsc70w_puntos.npz"
+RAIZ = Path(__file__).resolve().parent.parent  # carpeta principal del proyecto
+BASE = RAIZ / "datos" / "LSC70" / "LSC70W"
+CACHE = RAIZ / "datos" / "cache"
+SALIDA = RAIZ / "datos" / "lsc70w_puntos.npz"
 
 
 def procesar_persona(carpeta_persona):

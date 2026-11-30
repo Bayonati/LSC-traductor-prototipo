@@ -18,23 +18,65 @@ Este repositorio reconoce **10 palabras en LSC** (YO, DÍAS, HOLA, AÑOS, LICOR,
 
 Los pocos errores se concentran en **TARDES**: DÍAS, HOLA y NOCHES se confundieron con ella. "Buenos días", "buenas tardes" y "buenas noches" son señas parecidas. Detalle completo en [`resultados/resultados.md`](resultados/resultados.md).
 
+## Organización del repositorio
+
+```
+flujo/                  El ciclo de trabajo, en orden (ver "Uso")
+  extraer_puntos.py       Paso 0 (herramienta): foto -> 553 puntos con MediaPipe
+  preparar_datos.py       Paso 1: procesa las 700 señas y guarda los puntos
+  caracteristicas.py      (lo usan los demás): puntos -> 1104 números por seña
+  entrenar.py             Paso 2: compara modelos, entrena el final, guarda resultados
+  predecir.py             Paso 3: reconoce señas con el modelo entrenado
+  analisis_extra.py       Paso 4: revisa fuga de datos y qué información importa
+  ver_bosque.py           Paso 5: muestra por dentro cómo decide el bosque aleatorio
+pruebas/                Pruebas automáticas (assert), separadas del flujo
+demo_webcam/            Demo en vivo con la cámara web (experimental)
+exploracion_asl_kaggle/ Estudio exploratorio a bajo nivel con lengua de señas americana
+resultados/             Tablas y gráficas que generan los pasos 2, 4 y 5
+docs/                   Marco teórico con estado del arte y plan de trabajo (PDF)
+datos/, modelos/        Se crean al instalar (no se suben a GitHub por su tamaño)
+```
+
 ## Cómo funciona
 
 ```
 Imágenes de una seña (6 cuadros)
-   │  MediaPipe Holistic
+   │  MediaPipe Holistic                       (flujo/extraer_puntos.py)
    ▼
-553 puntos por cuadro (cara, cuerpo y manos)
-   │  caracteristicas.py: centrar en los hombros, escalar por el ancho de hombros,
+553 puntos por cuadro (cara, cuerpo y manos)   (flujo/preparar_datos.py los guarda)
+   │  centrar en los hombros, escalar por el ancho de hombros,
    │  forma de cada mano respecto a su muñeca (la cara no se usa: viene pixelada)
    ▼
-1104 números por seña
-   │  Bosque aleatorio (scikit-learn)
+1104 números por seña                          (flujo/caracteristicas.py)
+   │  Bosque aleatorio (scikit-learn)          (flujo/entrenar.py)
    ▼
-Palabra reconocida + confianza
+Palabra reconocida + confianza                 (flujo/predecir.py)
 ```
 
-**Evaluación honesta:** el modelo siempre se prueba con **personas que no vio durante el entrenamiento**, para medir si generaliza a gente nueva y no solo memoriza a quienes ya conoce. Se apartaron 10 personas (Per61–Per70) que no se usaron ni para elegir el modelo ni para entrenarlo.
+**Paso 1 en detalle (`preparar_datos.py`).** Recorre las 70 carpetas de personas y, dentro de cada una, las 10 carpetas de palabras.
+- A cada seña (6 fotos) le aplica MediaPipe y obtiene un arreglo de 6 × 553 × 3 números: cuadros × puntos × (x, y, z).
+- Los puntos que no se ven quedan como `NaN` (vacío).
+- Al terminar cada persona guarda `datos/cache/PerXX.npz`. Si el proceso se corta, al volver a correrlo salta las personas ya hechas.
+- Al final junta todo en `datos/lsc70w_puntos.npz`, con tres arreglos: `X` (700 × 6 × 553 × 3), `y` (la palabra de cada seña) y `persona` (quién la hizo, para evaluar con personas no vistas).
+- Se corre **una sola vez** (~10 min). Los pasos siguientes leen ese archivo y tardan segundos.
+
+**Evaluación honesta:** el modelo siempre se prueba con **personas que no vio durante el entrenamiento**. Así se mide si generaliza a gente nueva y no solo memoriza a quienes ya conoce. Se apartaron 10 personas (Per61–Per70) que no se usaron ni para elegir el modelo ni para entrenarlo.
+
+## El bosque aleatorio por dentro
+
+Un bosque aleatorio son **300 árboles de decisión**. Cada árbol hace unas 15 preguntas seguidas de sí o no sobre los números de la seña y termina en una palabra. Cada árbol se entrena con una muestra distinta de señas, así que se equivocan distinto, y al final **votan**. `flujo/ver_bosque.py` genera estas gráficas (detalle en [`resultados/bosque.md`](resultados/bosque.md)):
+
+**Las primeras 3 preguntas de uno de los 300 árboles:**
+
+![Árbol de ejemplo](resultados/arbol_ejemplo.png)
+
+**Qué información usa más:** la mano derecha (posición y forma de los dedos) y el **primer y último cuadro**, es decir, cómo empieza y cómo termina la seña.
+
+![Importancia](resultados/importancia.png)
+
+**Cómo votan los 300 árboles** para la seña HOLA de una persona que el modelo nunca vio:
+
+![Votos](resultados/votos.png)
 
 ## Instalación (Windows, PowerShell)
 
@@ -42,7 +84,7 @@ Palabra reconocida + confianza
 git clone https://github.com/Bayonati/LSC-traductor-prototipo.git
 cd LSC-traductor-prototipo
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install mediapipe opencv-python numpy scikit-learn joblib matplotlib
+.\.venv\Scripts\python.exe -m pip install mediapipe opencv-python numpy scikit-learn joblib matplotlib pillow
 New-Item -ItemType Directory -Force modelos
 Invoke-WebRequest 'https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task' -OutFile modelos\holistic_landmarker.task
 ```
@@ -51,38 +93,54 @@ Invoke-WebRequest 'https://storage.googleapis.com/mediapipe-models/holistic_land
 
 ## Uso
 
+Todos los comandos se corren **desde la carpeta principal** del proyecto.
+
 ```powershell
-# 1. Extraer los puntos de las 700 señas (~10 min; si se corta, retoma donde iba)
-.\.venv\Scripts\python.exe preparar_datos.py
+# 1. Extraer los puntos de las 700 señas (~10 min, una sola vez; si se corta, retoma)
+.\.venv\Scripts\python.exe flujo\preparar_datos.py
 
 # 2. Entrenar, comparar modelos y guardar resultados (~30 s)
-.\.venv\Scripts\python.exe entrenar.py
+.\.venv\Scripts\python.exe flujo\entrenar.py
 
-# 3. Probar con una persona que el modelo nunca vio
-.\.venv\Scripts\python.exe predecir.py --persona Per65
+# 3. Probar con una persona que el modelo nunca vio, o con una sola seña
+.\.venv\Scripts\python.exe flujo\predecir.py --persona Per65
+.\.venv\Scripts\python.exe flujo\predecir.py datos\LSC70\LSC70W\Per65\HOLA
 
-# 4. Probar una sola seña
-.\.venv\Scripts\python.exe predecir.py datos\LSC70\LSC70W\Per65\HOLA
+# 4. Análisis extra: fuga de datos y qué información importa (~1 min)
+.\.venv\Scripts\python.exe flujo\analisis_extra.py
 
-# Pruebas automáticas
-.\.venv\Scripts\python.exe test_extraer_puntos.py
-.\.venv\Scripts\python.exe test_caracteristicas.py
-.\.venv\Scripts\python.exe test_predecir.py
+# 5. Ver el bosque aleatorio por dentro
+.\.venv\Scripts\python.exe flujo\ver_bosque.py
+
+# Pruebas automáticas (todas de una vez)
+.\.venv\Scripts\python.exe pruebas\correr_todas.py
+
+# Demo con cámara web (ver demo_webcam/README.md)
+.\.venv\Scripts\python.exe demo_webcam\demo_webcam.py
 ```
 
-## Archivos
+## Pruebas
 
-| Archivo | Qué hace |
-|---|---|
-| `extraer_puntos.py` | Extrae 553 puntos clave por cuadro con MediaPipe Holistic |
-| `preparar_datos.py` | Procesa las 700 señas de LSC70W y las guarda en `datos/lsc70w_puntos.npz` |
-| `caracteristicas.py` | Normaliza los puntos y los convierte en un vector por seña |
-| `entrenar.py` | Compara modelos con validación por persona, entrena el final y guarda resultados |
-| `predecir.py` | Reconoce una seña o las 10 palabras de una persona |
-| `analisis_extra.py` | Revisa fuga de datos y qué información usa el modelo |
-| `test_*.py` | Pruebas con `assert` (casos borde: vacío, NaN, duplicados, valores negativos) |
-| `resultados/` | Tablas y matriz de confusión |
-| `docs/` | Marco teórico con estado del arte y plan de trabajo (PDF) |
+En `pruebas/` hay un archivo por cada parte del código. Cada `assert` revisa un caso y tiene un comentario que dice qué revisa: entrada vacía, una sola seña, duplicados, valores negativos, puntos no detectados (NaN), carpeta sin imágenes. `test_demo_webcam.py` simula la cámara con un video armado con las fotos de Per65, y la demo acierta 10 de 10.
+
+## Demo con cámara web
+
+En [`demo_webcam/`](demo_webcam/README.md):
+1. Presionas ESPACIO y haces la seña.
+2. El programa graba 2.5 s y escoge 6 cuadros.
+3. Muestra la palabra reconocida y los puntos que vio MediaPipe.
+
+Es **experimental**: el modelo aprendió con fotos de celular y su acierto con cámara web y personas reales no se ha medido.
+
+## Exploración a bajo nivel con ASL
+
+En [`exploracion_asl_kaggle/`](exploracion_asl_kaggle/README.md) hay un estudio aparte con **Sign Language MNIST** (alfabeto de lengua de señas americana, imágenes de 28×28). Trabaja directo con los píxeles:
+- análisis exploratorio;
+- preprocesamiento (Otsu, ROI);
+- características hechas a mano (HOG, momentos de Hu);
+- PCA, validación cruzada y pipelines.
+
+Sirvió para entender el problema a bajo nivel y para ver por qué conviene usar puntos de MediaPipe y validar por persona.
 
 ## Alcances
 
@@ -106,7 +164,8 @@ Invoke-WebRequest 'https://storage.googleapis.com/mediapipe-models/holistic_land
 - Evaluar modelos multimodales generales (Gemini, Qwen-VL) sobre las mismas señas.
 - Modelos de secuencia (LSTM, CNN 1D + Transformer) y transferencia desde datos de lengua de señas americana.
 - Más datos: LSC50 y CoL-SLTD (oraciones con traducción al español).
-- Demo en vivo con cámara web.
+- Medir el acierto de la demo con cámara web con personas reales (hoy es experimental).
+- Repetir la exploración a bajo nivel con el alfabeto de LSC (LSC70AN / LSC70ANH).
 
 ## Datos y créditos
 

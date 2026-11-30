@@ -4,9 +4,9 @@ Salida por cuadro: arreglo (P, 3) con coordenadas x, y, z normalizadas.
 Las partes que no se detectan quedan en NaN (igual que en el dataset de Kaggle GISLR).
 
 Uso:
-    python extraer_puntos.py imagen.jpg
-    python extraer_puntos.py video.mp4
-    python extraer_puntos.py carpeta_con_imagenes/   (secuencia de cuadros, como LSC70)
+    python flujo/extraer_puntos.py imagen.jpg
+    python flujo/extraer_puntos.py video.mp4
+    python flujo/extraer_puntos.py carpeta_con_imagenes/   (secuencia de cuadros, como LSC70)
 """
 
 import contextlib
@@ -20,7 +20,7 @@ import numpy as np
 from mediapipe.tasks.python import BaseOptions
 from mediapipe.tasks.python import vision
 
-MODELO = Path(__file__).parent / "modelos" / "holistic_landmarker.task"
+MODELO = Path(__file__).resolve().parent.parent / "modelos" / "holistic_landmarker.task"
 
 # Cuántos puntos trae cada parte y en qué orden se guardan en la tabla.
 PARTES = {

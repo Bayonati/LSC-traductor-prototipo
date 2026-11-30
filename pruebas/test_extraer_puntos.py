@@ -1,13 +1,16 @@
-"""Pruebas de extraer_puntos.py. Ejecutar: python test_extraer_puntos.py"""
+"""Pruebas de flujo/extraer_puntos.py. Ejecutar: python pruebas/test_extraer_puntos.py"""
 
+import sys
 from pathlib import Path
 
 import numpy as np
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "flujo"))  # para importar el flujo
+
 from extraer_puntos import (PARTES, TOTAL_PUNTOS, extraer_cuadros, leer_entrada,
                             _lista_a_arreglo)
 
-AQUI = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent  # carpeta principal del proyecto
 
 
 class P:  # punto falso para probar la conversión sin MediaPipe
@@ -40,7 +43,7 @@ assert np.isnan(r).all()
 # 6. Foto real (brazos cruzados, mano tapando la cara): el cuerpo sí se detecta
 #    y sus coordenadas x, y quedan cerca de [0, 1].
 #    Ojo: en esta foto Holistic NO encuentra las manos ni la cara (limitación real).
-FOTO = AQUI / "muestras" / "manos.jpg"
+FOTO = RAIZ / "muestras" / "manos.jpg"
 if FOTO.exists():
     cuadros, fps = leer_entrada(FOTO)
     r = extraer_cuadros(cuadros, fps)

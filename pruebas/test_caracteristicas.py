@@ -1,6 +1,11 @@
-"""Pruebas de caracteristicas.py. Ejecutar: python test_caracteristicas.py"""
+"""Pruebas de flujo/caracteristicas.py. Ejecutar: python pruebas/test_caracteristicas.py"""
+
+import sys
+from pathlib import Path
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "flujo"))  # para importar el flujo
 
 from caracteristicas import POR_CUADRO, caracteristicas, caracteristicas_sena
 from extraer_puntos import TOTAL_PUNTOS

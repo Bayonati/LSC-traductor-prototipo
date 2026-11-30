@@ -12,7 +12,7 @@ Salidas:
   resultados/resultados.md         tabla de resultados
   resultados/matriz_confusion.png  qué palabras se confunden entre sí
 
-Uso: python entrenar.py [archivo_npz]
+Uso: python flujo/entrenar.py [archivo_npz]
 """
 
 import sys
@@ -35,10 +35,10 @@ from sklearn.preprocessing import StandardScaler
 
 from caracteristicas import caracteristicas
 
-AQUI = Path(__file__).parent
-DATOS = AQUI / "datos" / "lsc70w_puntos.npz"
-MODELO = AQUI / "modelos" / "modelo_lsc70w.joblib"
-RESULTADOS = AQUI / "resultados"
+RAIZ = Path(__file__).resolve().parent.parent  # carpeta principal del proyecto
+DATOS = RAIZ / "datos" / "lsc70w_puntos.npz"
+MODELO = RAIZ / "modelos" / "modelo_lsc70w.joblib"
+RESULTADOS = RAIZ / "resultados"
 PERSONAS_PRUEBA = [f"Per{i:02d}" for i in range(61, 71)]  # nunca se usan para entrenar
 
 # Nombres legibles para mostrar (las carpetas no llevan tildes ni Ñ)

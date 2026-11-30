@@ -1,15 +1,18 @@
-"""Pruebas de predecir.py con un modelo de juguete. Ejecutar: python test_predecir.py"""
+"""Pruebas de flujo/predecir.py con un modelo de juguete. Ejecutar: python pruebas/test_predecir.py"""
 
+import sys
 import tempfile
 from pathlib import Path
 
 import numpy as np
 from sklearn.linear_model import LogisticRegression
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "flujo"))  # para importar el flujo
+
 from caracteristicas import POR_CUADRO
 from predecir import mostrar, top3
 
-AQUI = Path(__file__).parent
+RAIZ = Path(__file__).resolve().parent.parent  # carpeta principal del proyecto
 rng = np.random.default_rng(1)
 
 # Modelo de juguete: 3 palabras, características aleatorias del tamaño real
@@ -28,7 +31,7 @@ with tempfile.TemporaryDirectory() as vacia:
         pass
 
 # 3. Seña real: 3 opciones, ordenadas de mayor a menor, probabilidades válidas
-SENA = AQUI / "datos" / "LSC70" / "LSC70W" / "Per01" / "HOLA"
+SENA = RAIZ / "datos" / "LSC70" / "LSC70W" / "Per01" / "HOLA"
 if SENA.exists():
     res = top3(modelo, SENA)
     assert len(res) == 3
