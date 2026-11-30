@@ -7,6 +7,7 @@ Proyecto Dirigido – Pontificia Universidad Javeriana Cali.
 Este repositorio reconoce **10 palabras en LSC** (YO, DÍAS, HOLA, AÑOS, LICOR, BUENAS, GUSTAR, NOCHES, NOMBRE, TARDES) a partir de imágenes del dataset [LSC70](https://doi.org/10.17632/9ssyn8tff5.2). Es una **prueba de concepto exploratoria**, no un producto terminado.
 
 ## Video explicativo
+https://drive.google.com/file/d/1MbGX9DnQzfsRkKh7idxJmEwaZX6vzVUa/view?usp=sharing
 
 **Video (pitch):** _próximamente — aquí va el enlace al video_
 
